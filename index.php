@@ -1,24 +1,51 @@
 <?php
-require_once __DIR__ . "/class/Database.php";
-require_once __DIR__ . "/class/Form.php";
-
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
-$path     = $_SERVER["PATH_INFO"] ?? "/artikel/index";
-$segments = array_values(array_filter(explode("/", trim($path, "/"))));
+require_once __DIR__ . "/class/Database.php";
+require_once __DIR__ . "/class/Form.php";
+require_once __DIR__ . "/class/Auth.php";
 
-$module = $segments[0] ?? "artikel";
-$page   = $segments[1] ?? "index";
+$path     = $_SERVER["PATH_INFO"] ?? "/artikel/index";
+$segments = array_values(array_filter(
+    explode("/", trim($path, "/"))
+));
+
+$module   = $segments[0] ?? "artikel";
+$page     = $segments[1] ?? "index";
+$routeKey = $module . "/" . $page;
 
 $routes = [
-    "artikel/index"  => __DIR__ . "/module/artikel/index.php",
-    "artikel/tambah" => __DIR__ . "/module/artikel/tambah.php",
-    "artikel/ubah"   => __DIR__ . "/module/artikel/ubah.php",
+    "artikel/index"   => __DIR__ . "/module/artikel/index.php",
+    "artikel/tambah"  => __DIR__ . "/module/artikel/tambah.php",
+    "artikel/ubah"    => __DIR__ . "/module/artikel/ubah.php",
+    "auth/login"      => __DIR__ . "/module/auth/login.php",
+    "auth/register"   => __DIR__ . "/module/auth/register.php",
+    "auth/logout"     => __DIR__ . "/module/auth/logout.php",
+    "dashboard/index" => __DIR__ . "/module/dashboard/index.php",
+    "user/profil"     => __DIR__ . "/module/user/profil.php",
+    "admin/kelola"    => __DIR__ . "/module/admin/kelola.php",
 ];
 
-$routeKey = $module . "/" . $page;
+$protectedRoutes = [
+    "dashboard/index",
+    "user/profil",
+    "artikel/tambah",
+    "artikel/ubah",
+];
+
+$adminRoutes = [
+    "admin/kelola",
+];
+
+if (in_array($routeKey, $protectedRoutes, true)) {
+    Auth::requireLogin();
+}
+
+if (in_array($routeKey, $adminRoutes, true)) {
+    Auth::requireRole("admin");
+}
 
 include __DIR__ . "/template/header.php";
 
